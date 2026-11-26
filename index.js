@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const axios = require('axios');
-const sqlite3 = require('sqlite3').verbose();
+const Database = require('better-sqlite3');
 const path = require('path');
 
 const app = express();
@@ -10,23 +10,24 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 
 const dbPath = path.join(__dirname, 'agrofuturo.db');
-const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) {
-    console.error('Error al abrir SQLite:', err.message);
-  } else {
-    console.log('Conectado a SQLite en:', dbPath);
-    db.run(`
-      CREATE TABLE IF NOT EXISTS usuarios (
-        telefono TEXT PRIMARY KEY,
-        plan TEXT DEFAULT 'basico',
-        estado TEXT DEFAULT 'activo',
-        ultimo_corte TEXT,
-        fecha_pago TEXT,
-        actualizado_en TEXT
-      )
-    `);
-  }
-});
+let db;
+
+try {
+  db = new Database(dbPath);
+  console.log('Conectado a SQLite en:', dbPath);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS usuarios (
+      telefono TEXT PRIMARY KEY,
+      plan TEXT DEFAULT 'basico',
+      estado TEXT DEFAULT 'activo',
+      ultimo_corte TEXT,
+      fecha_pago TEXT,
+      actualizado_en TEXT
+    )
+  `);
+} catch (err) {
+  console.error('Error al abrir SQLite:', err.message);
+}
 
 app.get('/', (req, res) => {
   res.json({
